@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#07101c" />
+  <title>NeuralQuest — Learn. Recall. Apply. Master.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="error-screen" class="overlay hidden" role="alert">
+      <div class="panel">
+        <p class="kicker">System</p>
+        <h1>Something went wrong.</h1>
+        <p>Return to Campus and we will restore your session.</p>
+        <button class="btn primary" id="error-home">Return to Campus</button>
+      </div>
+    </div>
+
+    <div id="boot-splash" class="overlay splash">
+      <div class="splash-inner">
+        <p class="brand">NEURALQUEST</p>
+        <h1>Learn. Recall. Apply. Master.</h1>
+        <p class="lede">3D study worlds for Automata Theory and Java Programming.</p>
+        <div class="load-bar"><span></span></div>
+        <p class="splash-hint" id="splash-hint">Preparing campus…</p>
+        <button class="btn primary hidden" id="btn-start">Start NeuralQuest</button>
+      </div>
+    </div>
+
+    <div id="landing" class="overlay hidden">
+      <div class="landing-mark"></div>
+      <div class="landing-copy">
+        <p class="brand">NEURALQUEST</p>
+        <h1>Learn. Recall. Apply. Master.</h1>
+        <p class="lede">A futuristic academic world where every run teaches a concept — and every checkpoint tests if it stuck.</p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-enter">Enter Campus</button>
+          <button class="btn ghost" id="btn-demo">Demo Mode</button>
+          <button class="btn ghost btn-landing-upload" id="btn-landing-upload">
+            Upload PDF
+            <span class="upcoming-tab-badge">upcoming@Browser Tab</span>
+          </button>
+          <button class="btn ghost btn-landing-upload" id="btn-landing-ai">
+            AI Support
+            <span class="upcoming-tab-badge">upcoming@Browser Tab</span>
+          </button>
+        </div>
+        <div class="landing-links">
+          <button class="text-btn" data-open="tutorial">Tutorial</button>
+          <button class="text-btn" data-open="quests">Quests</button>
+          <button class="text-btn" data-open="progress">Progress</button>
+          <button class="text-btn" data-open="archive">Knowledge Archive</button>
+          <button class="text-btn" data-open="settings">Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <span class="brand-mini">NEURALQUEST</span>
+        <span id="hud-quest" class="hud-sub">Campus Plaza</span>
+      </div>
+      <div class="hud-center">
+        <span id="hud-realm">ACADEMIC CAMPUS</span>
+      </div>
+      <div class="hud-right">
+        <div class="hud-chip"><label>LEVEL</label><strong id="hud-level">01</strong></div>
+        <div class="hud-chip"><label>XP</label><strong id="hud-xp">0</strong></div>
+        <div class="hud-chip"><label>MASTERY</label><strong id="hud-mastery">0%</strong></div>
+      </div>
+    </header>
+
+    <div id="hud-bottom" class="hud-bottom hidden">
+      <div id="knowledge-bar">Knowledge collected: <span id="hud-knowledge">0 / 0</span></div>
+      <div id="quest-strip"></div>
+      <div id="control-hint">WASD move · A/D lanes · Space jump · Esc pause</div>
+    </div>
+
+    <div id="minimap" class="minimap hidden" aria-hidden="true">
+      <canvas id="minimap-canvas" width="160" height="160"></canvas>
+      <span>SCAN</span>
+    </div>
+
+    <div id="toast-layer"></div>
+    <div id="xp-float-layer"></div>
+
+    <div id="popup" class="overlay dim hidden">
+      <div class="panel glass">
+        <p class="kicker" id="popup-kicker">Knowledge Orb</p>
+        <h2 id="popup-title">State</h2>
+        <p id="popup-body"></p>
+        <p id="popup-idea" class="idea"></p>
+        <button class="btn primary" id="popup-continue">Continue</button>
+      </div>
+    </div>
+
+    <div id="quiz-banner" class="quiz-banner hidden">
+      <p class="kicker" id="quiz-kicker">CHECKPOINT 01</p>
+      <h2 id="quiz-question"></h2>
+      <div id="quiz-options" class="quiz-options"></div>
+      <p class="hint">Run through gate A, B or C</p>
+    </div>
+
+    <div id="code-station" class="overlay dim hidden">
+      <div class="panel glass wide">
+        <p class="kicker">Code Station</p>
+        <h2>Complete the loop</h2>
+        <pre class="code-block" id="code-snippet"></pre>
+        <div class="choice-grid" id="code-choices"></div>
+      </div>
+    </div>
+
+    <div id="final-challenge" class="overlay dim hidden">
+      <div class="panel glass wide">
+        <p class="kicker" id="core-kicker">THE STATE CORE</p>
+        <h2 id="core-title">Mastery Challenge</h2>
+        <div class="mastery-meter"><span id="core-fill"></span></div>
+        <p class="meter-label" id="core-meter-label">MASTERY CORE 0%</p>
+        <p id="core-question" class="core-q"></p>
+        <div class="choice-grid" id="core-choices"></div>
+      </div>
+    </div>
+
+    <div id="results" class="overlay dim hidden">
+      <div class="panel glass results">
+        <p class="kicker">Quest Complete</p>
+        <h1 id="results-title">AUTOMATA REALM</h1>
+        <p class="mastered-tag" id="results-badge">MASTERED</p>
+        <ul class="stat-list" id="results-stats"></ul>
+        <div class="btn-row wrap">
+          <button class="btn primary" id="results-again">Play Again</button>
+          <button class="btn ghost" id="results-campus">Return to Campus</button>
+          <button class="btn ghost" id="results-other">Java Realm</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause" class="overlay dim hidden">
+      <div class="panel glass">
+        <p class="kicker">Paused</p>
+        <h2>NeuralQuest</h2>
+        <div class="stack">
+          <button class="btn primary" id="pause-resume">Resume</button>
+          <button class="btn ghost" id="pause-campus">Return to Campus</button>
+          <button class="btn ghost" id="pause-tutorial">Tutorial & Videos</button>
+          <button class="btn ghost" id="pause-settings">Settings</button>
+          <button class="btn danger" id="pause-reset">Reset Demo</button>
+          <button class="btn ghost" id="pause-reload">Reload / Start Window</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="menu-quests" class="overlay dim hidden">
+      <div class="panel glass wide">
+        <p class="kicker">Quests</p>
+        <h2>Academic Worlds</h2>
+        <div class="quest-cards">
+          <article>
+            <h3>Repair the Lost Automaton</h3>
+            <p>Automata Realm · Playable</p>
+            <ul id="quest-automata"></ul>
+            <button class="btn primary" data-start="automata">Enter Realm</button>
+          </article>
+          <article>
+            <h3>Repair the Broken Program</h3>
+            <p>Java City · Playable</p>
+            <ul id="quest-java"></ul>
+            <button class="btn primary" data-start="java">Enter City</button>
+          </article>
+          <article class="locked">
+            <h3>Index the Knowledge Forest</h3>
+            <p>Data Structures · Coming Soon</p>
+          </article>
+          <article class="locked">
+            <h3>Query the Archive Vault</h3>
+            <p>DBMS · Coming Soon</p>
+          </article>
+          <article class="locked">
+            <h3>Map the Packet Horizon</h3>
+            <p>Computer Networks · Coming Soon</p>
+          </article>
+        </div>
+        <button class="btn ghost" data-close="quests">Back</button>
+      </div>
+    </div>
+
+    <div id="menu-progress" class="overlay dim hidden">
+      <div class="panel glass">
+        <p class="kicker">Progress</p>
+        <h2>Scholar Profile</h2>
+        <ul class="stat-list" id="progress-stats"></ul>
+        <div class="badge-row" id="badge-row"></div>
+        <button class="btn ghost" data-close="progress">Back</button>
+      </div>
+    </div>
+
+    <div id="menu-settings" class="overlay dim hidden">
+      <div class="panel glass">
+        <p class="kicker">Settings</p>
+        <h2>Experience</h2>
+        <label class="toggle"><input type="checkbox" id="set-sound" checked /> Sound</label>
+        <label class="toggle"><input type="checkbox" id="set-music" checked /> Music</label>
+        <label class="toggle"><input type="checkbox" id="set-motion" /> Reduced Motion</label>
+        <label class="toggle"><input type="checkbox" id="set-autorun" /> Auto-run (levels)</label>
+        <label class="toggle"><input type="checkbox" id="set-demo" /> Demo Mode</label>
+        <p class="field-label">Graphics Quality</p>
+        <div class="seg" id="set-graphics">
+          <button data-q="low">Low</button>
+          <button data-q="medium" class="on">Medium</button>
+          <button data-q="high">High</button>
+        </div>
+        <button class="btn ghost" data-close="settings">Back</button>
+      </div>
+    </div>
+
+    <div id="menu-tutorial" class="overlay dim hidden">
+      <div class="panel glass wide tutorial-panel">
+        <p class="kicker">Tutorial</p>
+        <h2>Watch, then play</h2>
+        <p>YouTube lessons for the two playable worlds. Open a video, then enter the matching 3D realm.</p>
+        <div class="tut-grid">
+          <section id="tut-section-automata">
+            <h3>Automata Theory</h3>
+            <p class="tut-sub">Neso Academy · GATE Smashers</p>
+            <button class="video-card" data-yt="58jwj5Wluho" data-title="Introduction to Theory of Computation">
+              <img src="https://img.youtube.com/vi/58jwj5Wluho/mqdefault.jpg" alt="" />
+              <span>Intro to TOC / Automata</span>
+            </button>
+            <button class="video-card" data-yt="Qa6csFkK7X0" data-title="Deterministic Finite Automata">
+              <img src="https://img.youtube.com/vi/Qa6csFkK7X0/mqdefault.jpg" alt="" />
+              <span>DFA — Deterministic Finite Automata</span>
+            </button>
+            <button class="video-card" data-yt="9ku9MsS8lE0" data-title="Finite Automata explained">
+              <img src="https://img.youtube.com/vi/9ku9MsS8lE0/mqdefault.jpg" alt="" />
+              <span>Finite Automata (GATE Smashers)</span>
+            </button>
+          </section>
+          <section id="tut-section-java">
+            <h3>Java Programming</h3>
+            <p class="tut-sub">Programming with Mosh · Bro Code · Telusko</p>
+            <button class="video-card" data-yt="eIrMbAQSU34" data-title="Java Tutorial for Beginners">
+              <img src="https://img.youtube.com/vi/eIrMbAQSU34/mqdefault.jpg" alt="" />
+              <span>Java for Beginners</span>
+            </button>
+            <button class="video-card" data-yt="xk4_1vDrA3c" data-title="Java Full Course">
+              <img src="https://img.youtube.com/vi/xk4_1vDrA3c/mqdefault.jpg" alt="" />
+              <span>Java Full Course</span>
+            </button>
+            <button class="video-card" data-yt="pTPepAbQq5w" data-title="Java Object Oriented Programming">
+              <img src="https://img.youtube.com/vi/pTPepAbQq5w/mqdefault.jpg" alt="" />
+              <span>OOP in Java</span>
+            </button>
+          </section>
+        </div>
+        <div class="btn-row wrap" style="margin-top:16px">
+          <button class="btn primary" data-start="automata">Play Automata Realm</button>
+          <button class="btn primary" data-start="java">Play Java City</button>
+          <button class="btn ghost" data-close="tutorial">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="video-player" class="overlay dim hidden">
+      <div class="panel glass wide">
+        <p class="kicker">Tutorial video</p>
+        <h2 id="video-title">Lesson</h2>
+        <div class="video-frame">
+          <iframe id="video-frame" title="Tutorial video" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="btn-row wrap" style="margin-top:16px">
+          <a class="btn ghost" id="video-yt-link" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+          <button class="btn primary" id="video-back">Back to Tutorials</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="menu-archive" class="overlay dim hidden">
+      <div class="panel glass" style="max-width: 800px; width: 90vw; max-height: 90vh; overflow-y: auto;">
+        <p class="kicker">Knowledge Archive</p>
+        <h2>Personalized Quest Generator</h2>
+        <p>Future feature: turn your own notes into a 3D study game. It is not active in this prototype.</p>
+        
+        <div class="archive-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 15px;">
+          <div class="upcoming-card" style="margin: 0;">
+            <span class="upcoming-badge">UPCOMING</span>
+            <h3>PDF → Game for easy study</h3>
+            <p>Upload a syllabus or notes. NeuralQuest will extract topics, build a quest, and generate a 3D world.</p>
+            <p class="upcoming-flow">PDF → Knowledge → Quest → 3D Game</p>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: stretch;">
+              <button class="btn upcoming-btn" id="btn-upload" type="button">Upload PDF</button>
+              <div class="upcoming-tab-badge-container">upcoming@Browser Tab</div>
+            </div>
+          </div>
+
+          <div class="upcoming-card" style="margin: 0;">
+            <span class="upcoming-badge">UPCOMING</span>
+            <h3>AI Support & Tutor</h3>
+            <p>Instant guidance and explanations during your runs. Get hints on Java compiler errors and automata states.</p>
+            <p class="upcoming-flow">Ask Question → Parse Code → AI Explanation</p>
+            <div style="display: flex; flex-direction: column; gap: 8px; align-items: stretch;">
+              <button class="btn upcoming-btn" id="btn-ai-chat" type="button">Ask AI Tutor</button>
+              <div class="upcoming-tab-badge-container">upcoming@Browser Tab</div>
+            </div>
+          </div>
+        </div>
+        
+        <button class="btn ghost" data-close="archive" style="margin-top: 20px;">Back to Campus</button>
+      </div>
+    </div>
+
+    <div id="coming-soon" class="overlay dim hidden">
+      <div class="panel glass">
+        <p class="kicker">Coming Soon</p>
+        <h2>Upcoming: PDF to create games for easy study</h2>
+        <p>This button is a preview only. File upload is not enabled yet.</p>
+        <p class="upcoming-flow">PDF → Content Extraction → Knowledge Retrieval → AI Quest → Personalized 3D Game</p>
+        <ol class="roadmap">
+          <li>PDF</li>
+          <li>Content Extraction</li>
+          <li>Knowledge Retrieval</li>
+          <li>AI Quest Generation</li>
+          <li>Personalized 3D Game</li>
+        </ol>
+        <button class="btn primary" id="coming-back">Back to Campus</button>
+      </div>
+    </div>
+
+    <div id="building-interact" class="overlay dim hidden">
+      <div class="panel glass">
+        <p class="kicker" id="build-kicker">Academic Realm</p>
+        <h2 id="build-title">Realm Name</h2>
+        <p id="build-desc">Description of the subject and quest.</p>
+        <div class="btn-row wrap" style="margin-top:20px">
+          <button class="btn primary" id="build-enter">Enter Realm</button>
+          <button class="btn ghost" id="build-tutorial">Watch Tutorials</button>
+          <button class="btn ghost" id="build-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="menu-coding" class="overlay dim hidden">
+      <div class="panel glass wide coding-panel">
+        <div class="coding-header">
+          <div>
+            <p class="kicker">Java Codeable Base</p>
+            <h2 style="margin: 0; font-size: 24px;">Coding City</h2>
+          </div>
+          <button class="btn ghost" data-close="coding">Back to Campus</button>
+        </div>
+        
+        <div class="coding-body">
+          <!-- Questions List -->
+          <div class="question-sidebar">
+            <h4>Java Challenges</h4>
+            
+            <button class="q-btn active" data-q="0">
+              <span class="q-num">1</span> Two Sum
+              <span class="q-difficulty easy">Easy</span>
+            </button>
+            <button class="q-btn" data-q="1">
+              <span class="q-num">2</span> Reverse String
+              <span class="q-difficulty easy">Easy</span>
+            </button>
+            <button class="q-btn" data-q="2">
+              <span class="q-num">3</span> Palindrome Number
+              <span class="q-difficulty easy">Easy</span>
+            </button>
+            <button class="q-btn" data-q="3">
+              <span class="q-num">4</span> Fizz Buzz
+              <span class="q-difficulty easy">Easy</span>
+            </button>
+            <button class="q-btn" data-q="4">
+              <span class="q-num">5</span> Valid Parentheses
+              <span class="q-difficulty easy">Easy</span>
+            </button>
+            
+            <div class="sidebar-divider"></div>
+            <h4 class="upcoming-title">Upcoming Challenges</h4>
+            
+            <div class="q-btn q-upcoming">
+              <span>Merge Two Lists</span>
+              <span class="upcoming-badge-small">UPCOMING</span>
+            </div>
+            <div class="q-btn q-upcoming">
+              <span>Maximum Subarray</span>
+              <span class="upcoming-badge-small">UPCOMING</span>
+            </div>
+            <div class="q-btn q-upcoming">
+              <span>Container With Most Water</span>
+              <span class="upcoming-badge-small">UPCOMING</span>
+            </div>
+            <div class="q-btn q-upcoming">
+              <span>Longest Substring</span>
+              <span class="upcoming-badge-small">UPCOMING</span>
+            </div>
+          </div>
+          
+          <!-- Workspace -->
+          <div class="workspace">
+            <!-- Description Panel -->
+            <div class="desc-panel">
+              <h3 id="q-title" style="margin: 0 0 8px 0; color: #fff;">1. Two Sum</h3>
+              <div id="q-desc">
+                <!-- Filled dynamically by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Code Editor & Console -->
+            <div class="editor-console-grid">
+              <!-- Code Input Container -->
+              <div class="code-container">
+                <div class="editor-header">
+                  <span class="editor-filename">Solution.java</span>
+                  <span class="editor-lang">Language: Java</span>
+                </div>
+                <textarea id="code-editor" spellcheck="false" class="editor-textarea"></textarea>
+              </div>
+              
+              <!-- Console Log -->
+              <div class="console-container">
+                <div class="console-header">
+                  Console Output
+                </div>
+                <div id="console-output" class="console-body">
+                  Press "Run Code" to compile and execute test cases.
+                </div>
+              </div>
+            </div>
+            
+            <!-- Controls Row -->
+            <div class="coding-controls">
+              <button class="btn ghost" id="btn-reset-code" style="padding: 8px 20px;">Reset Starter Code</button>
+              <div class="controls-right-btns">
+                <button class="btn primary btn-run" id="btn-run-code">Run Code</button>
+                <button class="btn primary btn-submit" id="btn-submit-code">Submit Solution</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="prompt" class="prompt hidden">
+      <span id="prompt-text">Press E to enter Automata Realm</span>
+    </div>
+
+    <div id="mobile-controls" class="mobile hidden">
+      <div id="joystick" class="joystick">
+        <div id="joy-knob"></div>
+      </div>
+      <button id="btn-interact" class="hidden" type="button">INTERACT</button>
+      <button id="btn-jump" type="button">JUMP</button>
+      <button id="btn-pause-m" type="button">II</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
